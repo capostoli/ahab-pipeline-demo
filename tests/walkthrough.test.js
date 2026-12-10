@@ -53,7 +53,8 @@ for (const [name, run] of [
     }
   });
 
-  test(`walkthrough, ${name}: each of the thirteen systems gets its breakdown`, () => {
+  test(`walkthrough, ${name}: each of the twelve systems gets its breakdown`, () => {
+    assert.equal(NODES.length, 12);
     const shown = new Set(script.beats.map((beat) => beat.focus).filter(Boolean));
     assert.deepEqual(
       NODES.map((node) => node.id).filter((id) => !shown.has(id)),
@@ -68,10 +69,15 @@ for (const [name, run] of [
     const withFocus = (id) => script.beats.filter((beat) => beat.focus === id);
     assert.ok(withFocus('reports').some((beat) => beat.edge === 'warehouse>reports'));
     assert.ok(withFocus('ua-update').some((beat) => beat.edge === 'reports>ua-update'));
-    assert.ok(withFocus('whale-hunting').some((beat) => beat.edge === 'whale-hunting>arms'));
     const reader = script.beats.find((beat) => beat.edge === 'event-stream>arms');
-    assert.equal(reader.kind, 'hold', 'the stream reader was not switched on, so its message does not arrive');
+    assert.equal(reader.kind, 'send');
     assert.equal(reader.focus, 'event-stream');
+  });
+
+  test(`walkthrough, ${name}: a message to or from the model code lights the job of its stage`, () => {
+    const withModel = script.beats.filter((beat) => beat.from === 'ml' || beat.to === 'ml');
+    assert.ok(withModel.length >= 4);
+    for (const beat of withModel) assert.ok(beat.jobs.includes(`arms.${beat.sceneId}`), `${beat.key} lights arms.${beat.sceneId}`);
   });
 
   test(`walkthrough, ${name}: captions are short, end with a full stop and have no dash`, () => {

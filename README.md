@@ -10,16 +10,19 @@ This repository is a public demo of that pipeline. The page is an animated walkt
 
 ## What the page shows
 
-The page is one screen: **the system, one stage at a time**. A map of the thirteen projects is the stage, and a walkthrough plays on it.
+The page is one screen: **the system, one stage at a time**. A map of the twelve projects is the stage, and a walkthrough plays on it.
 
 - **Scenes.** The walkthrough has nine scenes: an overview of the whole loop, then the eight stages of one run (collect, build, train, test, score and send, heal, verify, report).
 - **Beats.** Each scene plays the messages of that stage in the order of the run. In one beat, a token moves along the connection from the sender to the receiver, the two systems light up, and the job inside the job host lights up. A caption says what was sent, with the numbers of the current run.
-- **Breakdown of each system.** While a system acts in a beat, a panel beside the map shows what it is, its technology in production, what it takes in, what it gives out, and the folder that stands in for it here. Each of the thirteen systems gets its breakdown one time or more. Select a system on the map to pause and read its breakdown.
-- **Two example runs.** A normal night (seed 1841), and a night when the gate holds the model (seed 13). In the held run the test scene shows the gate, live scoring skips, and the heal still sends. You can also type a seed.
+- **Breakdown of each system.** While a system acts in a beat, a panel beside the map shows what it is, its technology in production, what it takes in, what it gives out, and the folder that stands in for it here. Each of the twelve systems gets its breakdown one time or more. Select a system on the map to pause and read its breakdown.
+- **One run.** The page plays the run of seed 1841, a normal night: the gate promotes the model.
 - **Controls.** Play and pause, previous and next beat, a jump to each scene, restart, and a progress bar on each scene. Keyboard: space plays or pauses, the left and right arrow keys go one beat back or forward.
 - **Less motion.** If your system asks for reduced motion, the walkthrough does not start by itself and no token moves. Each beat is a static highlight, and you step with the controls.
 
-To play faster, add `?speed=2` to the address (from 0.25 to 16).
+Two address parameters change the run:
+
+- `?seed=13` plays a night when the gate holds the model. The test scene shows the gate, live scoring skips, and the heal still sends. Each seed gives a different run.
+- `?speed=2` plays two times as fast (from 0.25 to 16).
 
 ## How the projects connect
 
@@ -38,7 +41,7 @@ flowchart LR
   arms -- conversion events --> fwd[Forwarder]
   fwd -- conversion events --> ads
   arms -- upload pings --> tracker
-  stream -. reader built, not switched on .-> arms
+  stream --> arms
   wh -- tables --> reports[Reports web app]
   reports -- pages --> update[Weekly UA update]
   ads -- campaign reports --> update
@@ -119,11 +122,11 @@ Each folder in `src/` stands in for one real project.
 
 ## Tests
 
-`npm test` runs 69 tests. They cover the stores, the feature wall, the event order, the models, the operating point, the gate, every gate of the uploader, the two failure cases of the forwarder, the whole pipeline, and the script of the walkthrough.
+`npm test` runs 71 tests. They cover the stores, the feature wall, the event order, the models, the operating point, the gate, every gate of the uploader, the two failure cases of the forwarder, the whole pipeline, and the script of the walkthrough.
 
 Some tests to read first:
 
 - `tests/features.test.js`: a feature reads the last second before the wall and nothing at the wall.
 - `tests/uploader.test.js`: a second run in the same hour sends nobody. A timeout leaves the users reserved.
 - `tests/pipeline.test.js`: a model that the gate holds is never used.
-- `tests/walkthrough.test.js`: every message of a run is one beat, and each of the thirteen systems gets its breakdown.
+- `tests/walkthrough.test.js`: every message of a run is one beat, and each of the twelve systems gets its breakdown.

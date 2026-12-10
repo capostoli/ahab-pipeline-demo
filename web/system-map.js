@@ -2,7 +2,7 @@
 // Positions are in the units of the SVG viewBox. The map is narrow on purpose:
 // it shares one screen with the breakdown of a system, the caption and the controls.
 
-export const VIEWBOX = { x: 3, y: 8, width: 962, height: 554 };
+export const VIEWBOX = { x: 3, y: 8, width: 962, height: 516 };
 
 export const NODES = [
   {
@@ -67,7 +67,7 @@ export const NODES = [
     title: 'ARMS job host',
     tech: '.NET service with a Hangfire scheduler',
     techLong: '.NET service with a Hangfire scheduler. Model code in Python with LightGBM',
-    box: [28, 252, 572, 150],
+    box: [28, 252, 572, 112],
     role: 'The service that owns Ahab. It runs each job on a schedule: build the training table, train, test and promote, score live users, upload conversions, heal, and verify. The model code is Python. The host starts it as a separate process and reads back a result file.',
     reads: ['Warehouse tables', 'The promoted model bundle', 'Its configuration, re-read before every run'],
     writes: ['whale_* tables', 'Model bundles and pointers', 'Ledger reservations', 'Conversion events', 'Upload pings'],
@@ -78,7 +78,7 @@ export const NODES = [
     id: 'artifact-store',
     title: 'Artifact store',
     tech: 'Amazon S3',
-    box: [88, 466, 170, 56],
+    box: [88, 428, 170, 56],
     role: 'Holds every model bundle and two pointers. Training writes latest-model. The test job writes promoted-model only when the gate passes. Scoring reads promoted-model and never falls back to latest-model.',
     reads: ['Bundles, scorecards and pointers from the job host'],
     writes: ['The promoted bundle to scoring and verification'],
@@ -90,7 +90,7 @@ export const NODES = [
     title: 'Delivery ledger',
     tech: 'Valkey key-value store',
     techLong: 'Valkey, a Redis-compatible key-value store',
-    box: [316, 466, 150, 56],
+    box: [316, 428, 150, 56],
     role: 'Holds one reservation for each user and event. The uploader takes the reservation with one atomic command immediately before it uploads. Two runs that selected the same user can make only one attempt.',
     reads: ['SET NX, SET IFEQ and DEL IFEQ commands from the uploader'],
     writes: ['Yes or no: the reservation was taken'],
@@ -102,7 +102,7 @@ export const NODES = [
     title: 'Forwarder',
     tech: 'AWS Lambda',
     techLong: 'A forwarding function on AWS Lambda',
-    box: [640, 299, 130, 56],
+    box: [640, 280, 130, 56],
     role: 'A small function that owns the ad network identity. The job host sends it a request, and it forwards the request and returns the reply unchanged. The job host holds no ad network credential.',
     reads: ['A request to forward, with the conversion events'],
     writes: ['The request to the ad network', 'The reply, unchanged'],
@@ -114,7 +114,7 @@ export const NODES = [
     title: 'Ad network',
     tech: 'Google Ads',
     techLong: 'Google Ads, through the Data Manager API',
-    box: [808, 299, 150, 56],
+    box: [808, 280, 150, 56],
     role: 'Runs the app campaigns. A value-bidding campaign learns from conversion values and bids more for installs like the ones that were worth more. Ingestion is additive: a duplicate is counted two times.',
     reads: ['Conversion events: app instance, install hour, value'],
     writes: ['Installs', 'Campaign reports'],
@@ -143,23 +143,10 @@ export const NODES = [
     demo: 'Not in the demo',
     demoNote: 'It is a consumer of the results, not a part of the pipeline.',
   },
-  {
-    id: 'whale-hunting',
-    title: 'Whale Hunting runner',
-    tech: 'Predecessor, SQL runbook',
-    techLong: 'The predecessor: a SQL runbook and a .NET service that ran it',
-    box: [500, 466, 172, 56],
-    role: 'Where Ahab started: one long SQL runbook that built the training table, then a small service that ran it step by step with assertions. The SQL was later ported into the job host, and a test compares the port with the original.',
-    reads: ['The same raw tables'],
-    writes: ['The first version of the whale_* tables'],
-    demo: 'src/arms/sql',
-    demoNote: 'The PART numbers of the original runbook are kept in the file names.',
-  },
 ];
 
-// kind: 'flow' (solid) or 'planned' (dashed: built, or historical, but not part of a run).
 export const EDGES = [
-  { id: 'google>mobile-app', path: 'M 883 355 V 548 H 10 V 44 H 28', label: 'installs from campaigns', labelAt: [780, 541], anchor: 'middle' },
+  { id: 'google>mobile-app', path: 'M 883 336 V 510 H 10 V 44 H 28', label: 'installs from campaigns', labelAt: [660, 503], anchor: 'middle' },
   { id: 'mobile-app>event-tracker', path: 'M 178 44 H 218', label: 'events', labelAt: [198, 34], anchor: 'middle' },
   { id: 'event-tracker>event-stream', path: 'M 368 44 H 408', label: 'copy', labelAt: [388, 34], anchor: 'middle' },
   { id: 'event-tracker>warehouse', path: 'M 308 72 V 136', label: 'events and pings', labelAt: [316, 118], anchor: 'start' },
@@ -167,16 +154,15 @@ export const EDGES = [
   { id: 'warehouse>arms', path: 'M 298 192 V 252', label: 'rows', labelAt: [290, 228], anchor: 'end' },
   { id: 'arms>warehouse', path: 'M 358 252 V 192', label: 'whale_* tables', labelAt: [366, 228], anchor: 'start' },
   { id: 'arms>event-tracker', path: 'M 198 252 V 94 H 250 V 72', label: 'upload pings', labelAt: [190, 228], anchor: 'end' },
-  { id: 'event-stream>arms', path: 'M 558 44 H 580 V 252', label: 'reader built, not switched on', labelAt: [588, 228], anchor: 'start', kind: 'planned' },
+  { id: 'event-stream>arms', path: 'M 558 44 H 580 V 252', label: '', labelAt: [588, 228], anchor: 'start' },
   { id: 'warehouse>reports', path: 'M 548 164 H 687 V 72', label: 'tables', labelAt: [695, 124], anchor: 'start' },
   { id: 'reports>ua-update', path: 'M 762 44 H 808', label: 'pages', labelAt: [785, 34], anchor: 'middle' },
-  { id: 'google>ua-update', path: 'M 883 299 V 72', label: 'campaign reports', labelAt: [875, 190], anchor: 'end' },
-  { id: 'arms>forwarder', path: 'M 600 327 H 640', label: '', labelAt: [620, 317], anchor: 'middle' },
-  { id: 'forwarder>google', path: 'M 770 327 H 808', label: '', labelAt: [789, 317], anchor: 'middle' },
-  { id: 'arms>artifact-store', path: 'M 143 402 V 466', label: 'bundles, pointers', labelAt: [135, 440], anchor: 'end' },
-  { id: 'artifact-store>arms', path: 'M 203 466 V 402', label: 'promoted bundle', labelAt: [211, 440], anchor: 'start' },
-  { id: 'arms>ledger', path: 'M 391 402 V 466', label: 'reservations', labelAt: [399, 440], anchor: 'start' },
-  { id: 'whale-hunting>arms', path: 'M 560 466 V 402', label: 'SQL ported', labelAt: [568, 440], anchor: 'start', kind: 'planned' },
+  { id: 'google>ua-update', path: 'M 883 280 V 72', label: 'campaign reports', labelAt: [875, 180], anchor: 'end' },
+  { id: 'arms>forwarder', path: 'M 600 308 H 640', label: '', labelAt: [620, 298], anchor: 'middle' },
+  { id: 'forwarder>google', path: 'M 770 308 H 808', label: '', labelAt: [789, 298], anchor: 'middle' },
+  { id: 'arms>artifact-store', path: 'M 143 364 V 428', label: 'bundles, pointers', labelAt: [135, 402], anchor: 'end' },
+  { id: 'artifact-store>arms', path: 'M 203 428 V 364', label: 'promoted bundle', labelAt: [211, 402], anchor: 'start' },
+  { id: 'arms>ledger', path: 'M 391 364 V 428', label: 'reservations', labelAt: [399, 402], anchor: 'start' },
 ];
 
 /** The edges of the main loop, in order. The overview scene plays them. */
@@ -200,11 +186,10 @@ export const JOBS = [
   { id: 'verify', bus: 'arms.verify', label: 'Verify', does: 'After day seven, compares what was told with what was earned.' },
 ];
 
-/** The model code inside the job host. It is not a job: each job starts it. */
+/** The model code inside the job host. It is not a job: each job starts it. The map has no box for it. */
 export const MODEL_CODE = {
   bus: 'ml',
   label: 'Model code',
-  chip: 'Model code: a Python package that each job starts as a separate process',
   does: 'A Python package with LightGBM models. A job starts it as a separate process and reads back a result file. In this demo it is JavaScript in src/ml.',
 };
 

@@ -37,7 +37,7 @@
       <main class="stage" id="walkthrough" aria-labelledby="system-title" data-state="loading">
         <figure class="map-figure">
           <div class="map-scroll" id="map-scroll" tabindex="0" aria-label="System map. On a small screen it moves with the walkthrough.">
-            <svg id="system-map" role="group" aria-label="System map of the thirteen projects"></svg>
+            <svg id="system-map" role="group" aria-label="System map of the twelve projects"></svg>
           </div>
         </figure>
 
@@ -74,21 +74,8 @@
           <nav class="scenes" id="scenes" aria-label="Scenes of the walkthrough"></nav>
         </div>
 
-        <aside class="side" aria-label="Run and breakdown">
-          <form class="runbar" id="run-form">
-            <div class="segmented" role="group" aria-label="Example runs">
-              <button type="button" data-seed="1841" aria-pressed="true">A normal night</button>
-              <button type="button" data-seed="13" aria-pressed="false" title="A night when the gate holds the model">The gate holds the model</button>
-            </div>
-            <div class="seed-row">
-              <label for="seed">Seed</label>
-              <input id="seed" name="seed" type="number" inputmode="numeric" min="0" max="999999" step="1" value="1841" />
-              <button type="submit" class="button" id="run-button">Run</button>
-            </div>
-            <p class="run-status" id="run-status" role="status">The simulation is starting.</p>
-          </form>
+        <aside class="side" aria-label="Breakdown of a stage or a system">
           <article class="breakdown" id="breakdown" aria-live="polite"></article>
-          <p class="keys">Space: play or pause. Left and right arrow keys: one beat back or forward. Select a system to pause and read about it.</p>
         </aside>
       </main>
     </div>

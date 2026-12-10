@@ -333,10 +333,6 @@ code,
   transition: stroke 0.2s;
 }
 
-.map-edge.is-planned path {
-  stroke-dasharray: 5 4;
-}
-
 .map-edge text {
   font-family: var(--font-body);
   font-size: 11px;
@@ -633,8 +629,7 @@ code,
 .icon-button,
 .play-button,
 .button,
-.scene,
-.segmented button {
+.scene {
   min-height: 2.5rem;
   background: var(--paper-raised);
   border: 1px solid var(--rule);
@@ -644,8 +639,7 @@ code,
 
 .icon-button:hover:not([disabled]),
 .button:hover:not([disabled]),
-.scene:hover:not([disabled]),
-.segmented button:hover {
+.scene:hover:not([disabled]) {
   border-color: var(--ink-soft);
 }
 
@@ -745,67 +739,9 @@ code,
   min-width: 0;
 }
 
-.runbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.5rem;
-  padding: 0.6rem;
-  background: var(--paper-raised);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-}
-
-.segmented {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.35rem;
-}
-
-.segmented button {
-  padding: 0.3rem 0.5rem;
-  background: var(--paper);
-  line-height: 1.2;
-}
-
-.segmented button[aria-pressed='true'] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
-  font-weight: 600;
-}
-
-.seed-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: var(--step--1);
-}
-
-.seed-row label {
-  color: var(--ink-soft);
-}
-
-.seed-row input {
-  flex: 1 1 4rem;
-  min-width: 0;
-  height: 2.25rem;
-  padding: 0 0.5rem;
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  font-variant-numeric: tabular-nums;
-}
-
 .button {
   min-height: 2.25rem;
   padding: 0 0.8rem;
-}
-
-.run-status {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1.4;
-  color: var(--ink-soft);
 }
 
 .breakdown {
@@ -933,7 +869,9 @@ code,
   color: var(--ink-soft);
 }
 
-.keys {
+.hint {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--rule);
   font-size: 0.6875rem;
   line-height: 1.4;
   color: var(--ink-soft);
@@ -1013,7 +951,7 @@ code,
   .side {
     grid-area: side;
     min-height: 0;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .breakdown {
@@ -1025,8 +963,7 @@ code,
 /* A short desktop window, as on a small laptop: the map gets the full height of the stage,
    and the caption moves to the top of the side column. */
 @media (min-width: 1000px) and (min-height: 600px) and (max-height: 719px) {
-  .lede,
-  .keys {
+  .lede {
     display: none;
   }
 
@@ -1057,28 +994,6 @@ code,
     font-size: var(--step-0);
   }
 
-  .side {
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-
-  .breakdown {
-    order: 1;
-  }
-
-  .runbar {
-    order: 2;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-  }
-
-  .seed-row input {
-    width: 4.5rem;
-    flex: none;
-  }
-
-  .run-status {
-    grid-column: 1 / -1;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

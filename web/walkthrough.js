@@ -176,7 +176,7 @@ function beat(kind, fields) {
   const to = fields.to ?? null;
   const ends = [from, to].filter(Boolean);
   const nodes = [...new Set(ends.map(collapse))];
-  const jobs = ends.filter(isInside);
+  const jobs = [...new Set([...ends.filter(isInside), ...(fields.jobs ?? [])])];
   let edge = null;
   if (from && to && collapse(from) !== collapse(to)) {
     const id = `${collapse(from)}>${collapse(to)}`;
@@ -209,7 +209,11 @@ function messageBeat(stageId, message, run) {
   const fallback = `${busName(message.from)} sends ${message.what} to ${busName(message.to)}: ${int(message.count)}.`;
   const written = write ? write({ n: message.count, r: run.results, c: run.config, run }) : fallback;
   const fields = typeof written === 'string' ? { caption: written } : written;
-  return { ...send(message.from, message.to, fields.caption, { facts: fields.facts, count: message.count }), key, written: Boolean(write) };
+  // The model code has no box on the map. The job of the stage starts it, so that job lights up.
+  const owner = `arms.${stageId}`;
+  const usesModel = message.from === MODEL_CODE.bus || message.to === MODEL_CODE.bus;
+  const jobs = usesModel && jobByBus.has(owner) ? [owner] : [];
+  return { ...send(message.from, message.to, fields.caption, { facts: fields.facts, count: message.count, jobs }), key, written: Boolean(write) };
 }
 
 function decisionFact(tested) {
@@ -330,7 +334,7 @@ const SCENE_BEATS = {
       beats.push(messageBeat('collect', message, run));
       if (message.to === 'event-stream') {
         beats.push(
-          hold('event-stream', 'arms', 'The job host has a reader for this stream. The reader was built but not switched on, so live scoring reads the warehouse.', {
+          send('event-stream', 'arms', 'The job host has a reader for this stream. The reader keeps a checkpoint for each shard and resumes from it.', {
             focus: 'event-stream',
           })
         );
@@ -348,11 +352,6 @@ const SCENE_BEATS = {
         hold('arms.build', 'artifact-store', `${some(failed, 'check', 'checks')} of ${int(r.build.checks.length)} failed. The dataset stays not ready, and training cannot start.`)
       );
     }
-    beats.push(
-      send('whale-hunting', 'arms.build', 'These build steps started in the Whale Hunting runner: one SQL runbook and a small service that ran it. The SQL was later ported into the job host.', {
-        focus: 'whale-hunting',
-      })
-    );
     return beats;
   },
 

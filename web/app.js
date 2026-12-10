@@ -3,11 +3,11 @@
 
 import { runPipeline } from '../src/pipeline.js';
 import { NODES, EDGES, JOBS, MODEL_CODE, STAGES, VIEWBOX } from './system-map.js';
-import { buildWalkthrough, collapse, int } from './walkthrough.js';
+import { buildWalkthrough, collapse } from './walkthrough.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const USERS_PER_DAY = 120;
-const PRESET_SEEDS = [1841, 13];
+const DEFAULT_SEED = 1841;
 
 // ------------------------------------------------------------------------------------- helpers
 
@@ -47,8 +47,12 @@ function status(kind, label) {
 
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 const motionAllowed = () => !motionQuery.matches;
+const params = new URLSearchParams(window.location.search);
 // "?speed=2" in the address plays two times as fast.
-const SPEED = clamp(Number(new URLSearchParams(window.location.search).get('speed')) || 1, 0.25, 16);
+const SPEED = clamp(Number(params.get('speed')) || 1, 0.25, 16);
+// The page plays one run. "?seed=13" in the address gives a night when the gate holds the model.
+const seedParam = Math.trunc(Number(params.get('seed')));
+const SEED = params.has('seed') && Number.isFinite(seedParam) && seedParam >= 0 && seedParam <= 999999 ? seedParam : DEFAULT_SEED;
 
 const state = {
   run: null,
@@ -92,7 +96,7 @@ function renderMap() {
     edges.append(
       s(
         'g',
-        { class: `map-edge${edge.kind === 'planned' ? ' is-planned' : ''}`, 'data-edge': edge.id },
+        { class: 'map-edge', 'data-edge': edge.id },
         s('path', { d: edge.path }),
         edge.label ? s('text', { x: edge.labelAt[0], y: edge.labelAt[1], 'text-anchor': edge.anchor }, edge.label) : null
       )
@@ -121,12 +125,6 @@ function renderMap() {
           s('text', { class: 'chip-label', 'data-job-label': job.bus, x: box.x + box.w / 2, y: box.y + 18.5 }, job.label)
         );
       });
-      const box = { x: x + 16, y: y + 108, w: w - 32, h: 30 };
-      chipBox.set(MODEL_CODE.bus, box);
-      group.append(
-        s('rect', { class: 'chip', 'data-job': MODEL_CODE.bus, x: box.x, y: box.y, width: box.w, height: box.h, rx: 6 }),
-        s('text', { class: 'chip-label', 'data-job-label': MODEL_CODE.bus, x: box.x + box.w / 2, y: box.y + 19.5 }, MODEL_CODE.chip)
-      );
     }
     group.addEventListener('click', () => selectSystem(node.id));
     group.addEventListener('keydown', (event) => {
@@ -149,15 +147,18 @@ function renderMap() {
 
 /** The path of a message that stays inside the ARMS box: job to model code, or job to job. */
 function internalPath(from, to) {
+  if (from === MODEL_CODE.bus || to === MODEL_CODE.bus) {
+    // The model code has no box. The message is a small loop under the job that starts the model code.
+    const job = chipBox.get(from === MODEL_CODE.bus ? to : from);
+    if (!job) return null;
+    const x = job.x + job.w / 2;
+    const y = job.y + job.h;
+    const side = from === MODEL_CODE.bus ? -1 : 1;
+    return `M ${x} ${y} C ${x + 44 * side} ${y + 30} ${x - 44 * side} ${y + 30} ${x} ${y}`;
+  }
   const a = chipBox.get(from);
   const b = chipBox.get(to);
   if (!a || !b) return null;
-  if (from === MODEL_CODE.bus || to === MODEL_CODE.bus) {
-    const job = from === MODEL_CODE.bus ? b : a;
-    const model = from === MODEL_CODE.bus ? a : b;
-    const x = job.x + job.w / 2;
-    return from === MODEL_CODE.bus ? `M ${x} ${model.y} V ${job.y + job.h}` : `M ${x} ${job.y + job.h} V ${model.y}`;
-  }
   // Job to job: a hop over the row of chips.
   const ax = a.x + a.w / 2;
   const bx = b.x + b.w / 2;
@@ -307,7 +308,9 @@ function centreOnBeat() {
 function flashReceiver() {
   const beat = currentBeat();
   if (!motionAllowed() || beat.kind !== 'send') return;
-  const targets = [document.querySelector(`.map-node[data-node="${collapse(beat.to)}"] .node-box`), document.querySelector(`.chip[data-job="${beat.to}"]`)];
+  // When the model code receives, the job that started it gets the flash.
+  const jobs = beat.to === MODEL_CODE.bus ? beat.jobs : [beat.to];
+  const targets = [document.querySelector(`.map-node[data-node="${collapse(beat.to)}"] .node-box`), ...jobs.map((bus) => document.querySelector(`.chip[data-job="${bus}"]`))];
   for (const element of targets) {
     if (!element) continue;
     element.classList.remove('is-hit');
@@ -434,6 +437,7 @@ function sceneCard(scene, index) {
     h('h3', {}, scene.title),
     scene.text.map((paragraph) => h('p', {}, paragraph)),
     facts.length > 0 ? [h('h4', {}, 'In this run'), h('dl', { class: 'facts' }, facts)] : null,
+    h('p', { class: 'hint' }, 'Space: play or pause. Left and right arrow keys: one beat back or forward. Select a system on the map to pause and read about it.'),
   ];
 }
 
@@ -649,70 +653,26 @@ function installControls() {
 
 // ------------------------------------------------------------------------------------- run
 
-function renderRunStatus() {
-  const { test: tested, network } = state.run.results;
-  const decision = !tested ? 'the nightly sequence stopped' : tested.promoted ? 'model promoted' : 'model held by the gate';
-  $('run-status').textContent = `Seed ${state.run.config.seed}: ${decision}, ${int(network.conversions)} conversions, ${int(network.duplicates)} duplicates.`;
-}
-
-function markPreset(seed) {
-  for (const button of document.querySelectorAll('.segmented [data-seed]')) {
-    button.setAttribute('aria-pressed', String(Number(button.dataset.seed) === seed));
-  }
-}
-
 function startRun(seed) {
-  const button = $('run-button');
-  const statusLine = $('run-status');
-  button.disabled = true;
-  statusLine.textContent = 'The simulation is running.';
-  markPreset(seed);
-  // Let the browser paint the message before the work starts.
+  // Let the browser paint the first frame before the work starts.
   setTimeout(() => {
     try {
-      const first = !state.run;
       const run = runPipeline({ seed, usersPerDay: USERS_PER_DAY });
-      const script = buildWalkthrough(run);
-      // A new run starts at the same scene, so that a reader can compare two runs.
-      const sceneIndex = first ? 0 : currentBeat().scene;
+      state.script = buildWalkthrough(run);
       state.run = run;
-      state.script = script;
       state.pinned = null;
       state.playing = motionAllowed();
+      $('walkthrough').dataset.seed = String(seed);
       $('breakdown').dataset.key = '';
-      renderRunStatus();
-      showBeat(script.scenes[sceneIndex].first, { animate: !first });
+      showBeat(0, { animate: false });
     } catch (error) {
-      statusLine.textContent = `The run failed: ${error.message} Change the seed and run again.`;
-    } finally {
-      button.disabled = false;
+      $('caption-text').textContent = `The simulation failed: ${error.message}`;
     }
   }, 30);
-}
-
-function installRunForm() {
-  const form = $('run-form');
-  const seedInput = $('seed');
-  const readSeed = () => {
-    const value = Math.trunc(Number(seedInput.value));
-    return Number.isFinite(value) && value >= 0 ? value : PRESET_SEEDS[0];
-  };
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    seedInput.value = String(readSeed());
-    startRun(readSeed());
-  });
-  for (const preset of form.querySelectorAll('[data-seed]')) {
-    preset.addEventListener('click', () => {
-      seedInput.value = preset.dataset.seed;
-      startRun(Number(preset.dataset.seed));
-    });
-  }
 }
 
 renderMap();
 renderScenes();
 installControls();
-installRunForm();
 showBeat(0, { animate: false });
-startRun(PRESET_SEEDS[0]);
+startRun(SEED);
