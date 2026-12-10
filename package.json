@@ -1,0 +1,15 @@
+{
+  "name": "ahab-pipeline-demo",
+  "version": "1.0.0",
+  "description": "A browser demo of the Ahab pipeline: predict a new app user's seven-day value from their first four hours and tell the ad network. Synthetic data only.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "start": "node tools/serve.js",
+    "run:cli": "node tools/run-cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
