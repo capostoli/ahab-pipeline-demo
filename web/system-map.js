@@ -1,7 +1,8 @@
 // The content of the system map: the projects, the connections between them, and the stages of one run.
-// Positions are in the units of the SVG viewBox (1200 x 640).
+// Positions are in the units of the SVG viewBox. The map is narrow on purpose:
+// it shares one screen with the breakdown of a system, the caption and the controls.
 
-export const VIEWBOX = { width: 1200, height: 640 };
+export const VIEWBOX = { x: 3, y: 8, width: 962, height: 554 };
 
 export const NODES = [
   {
@@ -9,7 +10,7 @@ export const NODES = [
     title: 'Mobile apps',
     tech: 'Android apps',
     techLong: 'Android apps, several products',
-    box: [30, 40, 150, 56],
+    box: [28, 16, 150, 56],
     role: 'The products. A user installs an app, opens it, searches, and sees ads. Each action is an event.',
     reads: ['Installs that the ad campaigns drive'],
     writes: ['App events, posted to the Event Tracker'],
@@ -20,7 +21,7 @@ export const NODES = [
     id: 'event-tracker',
     title: 'Event Tracker',
     tech: 'ASP.NET Core API',
-    box: [220, 40, 150, 56],
+    box: [218, 16, 150, 56],
     role: 'The ingestion API. It accepts each event, stores it, and forwards a small copy to the event stream. It also accepts an upload ping after each delivered conversion. The ping is the durable record of a send.',
     reads: ['Events from the apps', 'Upload pings from the job host'],
     writes: ['Event rows in the warehouse', 'Batched records in the event stream (100 events in one record)'],
@@ -31,7 +32,7 @@ export const NODES = [
     id: 'event-stream',
     title: 'Event stream',
     tech: 'Kinesis Data Stream',
-    box: [410, 40, 150, 56],
+    box: [408, 16, 150, 56],
     role: 'A near-real-time copy of the events of one product. The job host has a reader with a checkpoint for each shard. Scoring from the stream was built but not switched on: the live job reads the warehouse.',
     reads: ['Records from the Event Tracker'],
     writes: ['Records to a reader that resumes from its checkpoint'],
@@ -43,7 +44,7 @@ export const NODES = [
     title: 'Revenue processors',
     tech: 'One for each ad partner',
     techLong: '.NET processors, one for each ad partner',
-    box: [30, 170, 150, 56],
+    box: [28, 136, 150, 56],
     role: 'Each ad partner reports revenue in its own format and on its own schedule. One processor for each partner loads the report into a shared revenue summary. Revenue arrives late, so the pipeline must wait for it.',
     reads: ['Partner revenue reports'],
     writes: ['Revenue summary rows in the warehouse'],
@@ -54,7 +55,7 @@ export const NODES = [
     id: 'warehouse',
     title: 'Data warehouse',
     tech: 'Amazon Redshift',
-    box: [220, 170, 380, 56],
+    box: [218, 136, 330, 56],
     role: 'Holds the raw events, the revenue summary and the user table. The job host builds its own tables here: the training set (whale_*) and the live cohort (whale_live_*).',
     reads: ['Events, revenue, users', 'Tables that the job host builds'],
     writes: ['Rows to every job that asks', 'Read-only feature rows to the model code'],
@@ -66,7 +67,7 @@ export const NODES = [
     title: 'ARMS job host',
     tech: '.NET service with a Hangfire scheduler',
     techLong: '.NET service with a Hangfire scheduler. Model code in Python with LightGBM',
-    box: [220, 290, 600, 150],
+    box: [28, 252, 572, 150],
     role: 'The service that owns Ahab. It runs each job on a schedule: build the training table, train, test and promote, score live users, upload conversions, heal, and verify. The model code is Python. The host starts it as a separate process and reads back a result file.',
     reads: ['Warehouse tables', 'The promoted model bundle', 'Its configuration, re-read before every run'],
     writes: ['whale_* tables', 'Model bundles and pointers', 'Ledger reservations', 'Conversion events', 'Upload pings'],
@@ -77,7 +78,7 @@ export const NODES = [
     id: 'artifact-store',
     title: 'Artifact store',
     tech: 'Amazon S3',
-    box: [250, 520, 170, 56],
+    box: [88, 466, 170, 56],
     role: 'Holds every model bundle and two pointers. Training writes latest-model. The test job writes promoted-model only when the gate passes. Scoring reads promoted-model and never falls back to latest-model.',
     reads: ['Bundles, scorecards and pointers from the job host'],
     writes: ['The promoted bundle to scoring and verification'],
@@ -89,7 +90,7 @@ export const NODES = [
     title: 'Delivery ledger',
     tech: 'Valkey key-value store',
     techLong: 'Valkey, a Redis-compatible key-value store',
-    box: [480, 520, 150, 56],
+    box: [316, 466, 150, 56],
     role: 'Holds one reservation for each user and event. The uploader takes the reservation with one atomic command immediately before it uploads. Two runs that selected the same user can make only one attempt.',
     reads: ['SET NX, SET IFEQ and DEL IFEQ commands from the uploader'],
     writes: ['Yes or no: the reservation was taken'],
@@ -101,7 +102,7 @@ export const NODES = [
     title: 'Forwarder',
     tech: 'AWS Lambda',
     techLong: 'A forwarding function on AWS Lambda',
-    box: [860, 337, 130, 56],
+    box: [640, 299, 130, 56],
     role: 'A small function that owns the ad network identity. The job host sends it a request, and it forwards the request and returns the reply unchanged. The job host holds no ad network credential.',
     reads: ['A request to forward, with the conversion events'],
     writes: ['The request to the ad network', 'The reply, unchanged'],
@@ -113,7 +114,7 @@ export const NODES = [
     title: 'Ad network',
     tech: 'Google Ads',
     techLong: 'Google Ads, through the Data Manager API',
-    box: [1030, 337, 150, 56],
+    box: [808, 299, 150, 56],
     role: 'Runs the app campaigns. A value-bidding campaign learns from conversion values and bids more for installs like the ones that were worth more. Ingestion is additive: a duplicate is counted two times.',
     reads: ['Conversion events: app instance, install hour, value'],
     writes: ['Installs', 'Campaign reports'],
@@ -124,18 +125,18 @@ export const NODES = [
     id: 'reports',
     title: 'Reports web app',
     tech: 'ASP.NET Core MVC',
-    box: [780, 40, 150, 56],
+    box: [612, 16, 150, 56],
     role: 'The internal dashboard for revenue, retention and campaign results. The user acquisition team reads cohort value and return on ad spend here. It also has a page where the team builds rule-based conversions, which use the same uploader as Ahab.',
     reads: ['Warehouse tables'],
     writes: ['Dashboards for the team'],
     demo: 'Not in the demo',
-    demoNote: 'The Results section of this page stands in for it.',
+    demoNote: 'The report stage of the walkthrough shows its connections.',
   },
   {
     id: 'ua-update',
     title: 'Weekly UA update',
     tech: 'Scripted report',
-    box: [1020, 40, 160, 56],
+    box: [808, 16, 150, 56],
     role: 'A weekly email draft for the user acquisition team: one card for each campaign that bids on an Ahab value, with target and actual return, cost per install, and cohort value.',
     reads: ['Ad network campaign reports', 'Warehouse rollups', 'Dashboard pages'],
     writes: ['An email draft that a person reviews and sends'],
@@ -147,7 +148,7 @@ export const NODES = [
     title: 'Whale Hunting runner',
     tech: 'Predecessor, SQL runbook',
     techLong: 'The predecessor: a SQL runbook and a .NET service that ran it',
-    box: [680, 520, 180, 56],
+    box: [500, 466, 172, 56],
     role: 'Where Ahab started: one long SQL runbook that built the training table, then a small service that ran it step by step with assertions. The SQL was later ported into the job host, and a test compares the port with the original.',
     reads: ['The same raw tables'],
     writes: ['The first version of the whale_* tables'],
@@ -158,50 +159,70 @@ export const NODES = [
 
 // kind: 'flow' (solid) or 'planned' (dashed: built, or historical, but not part of a run).
 export const EDGES = [
-  { id: 'google>mobile-app', path: 'M 1105 393 V 612 H 12 V 68 H 30', label: 'installs from campaigns', labelAt: [600, 606], anchor: 'middle' },
-  { id: 'mobile-app>event-tracker', path: 'M 180 68 H 220', label: 'events', labelAt: [200, 58], anchor: 'middle' },
-  { id: 'event-tracker>event-stream', path: 'M 370 68 H 410', label: 'copy', labelAt: [390, 58], anchor: 'middle' },
-  { id: 'event-tracker>warehouse', path: 'M 310 96 V 170', label: 'events and pings', labelAt: [318, 148], anchor: 'start' },
-  { id: 'revenue-feeds>warehouse', path: 'M 180 198 H 220', label: '', labelAt: [200, 190], anchor: 'middle' },
-  { id: 'warehouse>arms', path: 'M 300 226 V 290', label: 'rows', labelAt: [292, 262], anchor: 'end' },
-  { id: 'arms>warehouse', path: 'M 360 290 V 226', label: 'whale_* tables', labelAt: [368, 262], anchor: 'start' },
-  { id: 'arms>event-tracker', path: 'M 220 330 H 200 V 118 H 250 V 96', label: 'upload pings', labelAt: [192, 258], anchor: 'end' },
-  { id: 'event-stream>arms', path: 'M 560 68 H 650 V 290', label: 'reader built, not switched on', labelAt: [658, 250], anchor: 'start', kind: 'planned' },
-  { id: 'warehouse>reports', path: 'M 600 198 H 855 V 96', label: 'tables', labelAt: [863, 150], anchor: 'start' },
-  { id: 'reports>ua-update', path: 'M 930 68 H 1020', label: 'pages', labelAt: [975, 58], anchor: 'middle' },
-  { id: 'google>ua-update', path: 'M 1105 337 V 96', label: 'campaign reports', labelAt: [1097, 220], anchor: 'end' },
-  { id: 'arms>forwarder', path: 'M 820 365 H 860', label: '', labelAt: [840, 355], anchor: 'middle' },
-  { id: 'forwarder>google', path: 'M 990 365 H 1030', label: '', labelAt: [1010, 355], anchor: 'middle' },
-  { id: 'arms>artifact-store', path: 'M 310 440 V 520', label: 'bundles, pointers', labelAt: [302, 486], anchor: 'end' },
-  { id: 'artifact-store>arms', path: 'M 370 520 V 440', label: 'promoted bundle', labelAt: [378, 486], anchor: 'start' },
-  { id: 'arms>ledger', path: 'M 555 440 V 520', label: 'reservations', labelAt: [563, 486], anchor: 'start' },
-  { id: 'whale-hunting>arms', path: 'M 770 520 V 440', label: 'SQL ported', labelAt: [778, 486], anchor: 'start', kind: 'planned' },
+  { id: 'google>mobile-app', path: 'M 883 355 V 548 H 10 V 44 H 28', label: 'installs from campaigns', labelAt: [780, 541], anchor: 'middle' },
+  { id: 'mobile-app>event-tracker', path: 'M 178 44 H 218', label: 'events', labelAt: [198, 34], anchor: 'middle' },
+  { id: 'event-tracker>event-stream', path: 'M 368 44 H 408', label: 'copy', labelAt: [388, 34], anchor: 'middle' },
+  { id: 'event-tracker>warehouse', path: 'M 308 72 V 136', label: 'events and pings', labelAt: [316, 118], anchor: 'start' },
+  { id: 'revenue-feeds>warehouse', path: 'M 178 164 H 218', label: '', labelAt: [198, 156], anchor: 'middle' },
+  { id: 'warehouse>arms', path: 'M 298 192 V 252', label: 'rows', labelAt: [290, 228], anchor: 'end' },
+  { id: 'arms>warehouse', path: 'M 358 252 V 192', label: 'whale_* tables', labelAt: [366, 228], anchor: 'start' },
+  { id: 'arms>event-tracker', path: 'M 198 252 V 94 H 250 V 72', label: 'upload pings', labelAt: [190, 228], anchor: 'end' },
+  { id: 'event-stream>arms', path: 'M 558 44 H 580 V 252', label: 'reader built, not switched on', labelAt: [588, 228], anchor: 'start', kind: 'planned' },
+  { id: 'warehouse>reports', path: 'M 548 164 H 687 V 72', label: 'tables', labelAt: [695, 124], anchor: 'start' },
+  { id: 'reports>ua-update', path: 'M 762 44 H 808', label: 'pages', labelAt: [785, 34], anchor: 'middle' },
+  { id: 'google>ua-update', path: 'M 883 299 V 72', label: 'campaign reports', labelAt: [875, 190], anchor: 'end' },
+  { id: 'arms>forwarder', path: 'M 600 327 H 640', label: '', labelAt: [620, 317], anchor: 'middle' },
+  { id: 'forwarder>google', path: 'M 770 327 H 808', label: '', labelAt: [789, 317], anchor: 'middle' },
+  { id: 'arms>artifact-store', path: 'M 143 402 V 466', label: 'bundles, pointers', labelAt: [135, 440], anchor: 'end' },
+  { id: 'artifact-store>arms', path: 'M 203 466 V 402', label: 'promoted bundle', labelAt: [211, 440], anchor: 'start' },
+  { id: 'arms>ledger', path: 'M 391 402 V 466', label: 'reservations', labelAt: [399, 440], anchor: 'start' },
+  { id: 'whale-hunting>arms', path: 'M 560 466 V 402', label: 'SQL ported', labelAt: [568, 440], anchor: 'start', kind: 'planned' },
+];
+
+/** The edges of the main loop, in order. The overview scene plays them. */
+export const LOOP_EDGES = [
+  'google>mobile-app',
+  'mobile-app>event-tracker',
+  'event-tracker>warehouse',
+  'warehouse>arms',
+  'arms>forwarder',
+  'forwarder>google',
 ];
 
 /** The jobs shown as chips in the ARMS box. `bus` is the name that the simulation uses for the job. */
 export const JOBS = [
-  { id: 'build', bus: 'arms.build', label: 'Build' },
-  { id: 'train', bus: 'arms.train', label: 'Train' },
-  { id: 'test', bus: 'arms.test', label: 'Test' },
-  { id: 'score', bus: 'arms.score', label: 'Score' },
-  { id: 'upload', bus: 'arms.upload', label: 'Upload' },
-  { id: 'heal', bus: 'arms.heal', label: 'Heal' },
-  { id: 'verify', bus: 'arms.verify', label: 'Verify' },
+  { id: 'build', bus: 'arms.build', label: 'Build', does: 'Turns raw rows into the labelled feature table. Then it runs the checks.' },
+  { id: 'train', bus: 'arms.train', label: 'Train', does: 'Fits on the train block and tunes on the dev block. It stores the bundle and then writes the latest-model pointer.' },
+  { id: 'test', bus: 'arms.test', label: 'Test', does: 'Scores the test block one time and applies the gate. It writes the promoted-model pointer only when the gate passes.' },
+  { id: 'score', bus: 'arms.score', label: 'Score', does: 'Builds the live cohort and scores it with the promoted model.' },
+  { id: 'upload', bus: 'arms.upload', label: 'Upload', does: 'The conversion uploader. Every send goes through it: gates, ledger reservation, upload, ping.' },
+  { id: 'heal', bus: 'arms.heal', label: 'Heal', does: 'Sends users by realized revenue when the model did not send them.' },
+  { id: 'verify', bus: 'arms.verify', label: 'Verify', does: 'After day seven, compares what was told with what was earned.' },
 ];
+
+/** The model code inside the job host. It is not a job: each job starts it. */
+export const MODEL_CODE = {
+  bus: 'ml',
+  label: 'Model code',
+  chip: 'Model code: a Python package that each job starts as a separate process',
+  does: 'A Python package with LightGBM models. A job starts it as a separate process and reads back a result file. In this demo it is JavaScript in src/ml.',
+};
 
 export const STAGES = [
   {
     id: 'overview',
+    lead: 'An ad campaign brings a user. Ahab reads the first four hours of that user, predicts the seven-day value, and tells the ad network about five hours after the install.',
     tab: 'Overview',
     title: 'The whole loop',
     when: 'One simulated night and day',
     text: [
       'An ad campaign brings a user. The user opens the app, and the first four hours of events reach the warehouse. About five hours after the install, the job host scores the user with the promoted model and tells the ad network what the user will be worth by day seven.',
-      'The ad network uses that value to decide which installs to bid for next. Select a stage to see which projects talk, and what they said in this run.',
+      'The ad network uses that value to decide which installs to bid for next. The walkthrough plays the eight stages of one run in order.',
     ],
   },
   {
     id: 'collect',
+    lead: 'The apps, the Event Tracker and the revenue processors fill the warehouse all day. None of them knows about Ahab.',
     tab: '1 Collect',
     title: 'Events and revenue reach the warehouse',
     when: 'All day, every day',
@@ -212,6 +233,7 @@ export const STAGES = [
   },
   {
     id: 'build',
+    lead: 'Each night the job host makes one row for each user: features from the first four hours and a label from the first seven days.',
     tab: '2 Build',
     title: 'Build the training table',
     when: 'Nightly, 00:00 UTC',
@@ -222,6 +244,7 @@ export const STAGES = [
   },
   {
     id: 'train',
+    lead: 'The Train job fits a model on the train block and tunes it on the dev block. Users are split by install date, not at random.',
     tab: '3 Train',
     title: 'Fit on train, tune on dev',
     when: 'After the build',
@@ -232,6 +255,7 @@ export const STAGES = [
   },
   {
     id: 'test',
+    lead: 'The Test job scores the test block one time. Three numbers go to the gate: Over, Missed, and told / earned.',
     tab: '4 Test',
     title: 'Test one time, then promote or hold',
     when: 'After training',
@@ -242,6 +266,7 @@ export const STAGES = [
   },
   {
     id: 'score',
+    lead: 'The Score job rebuilds the live cohort and scores it with the promoted model. The Upload job sends each selected user one time.',
     tab: '5 Score and send',
     title: 'Score live users and send conversions',
     when: 'Every 4 hours',
@@ -252,6 +277,7 @@ export const STAGES = [
   },
   {
     id: 'heal',
+    lead: 'The Heal job uses no model. It sends users who already earned more than a minimum, when the model path did not send them.',
     tab: '6 Heal',
     title: 'Send by realized revenue what the model did not send',
     when: 'Every 8 hours',
@@ -262,6 +288,7 @@ export const STAGES = [
   },
   {
     id: 'verify',
+    lead: 'After day seven, every scored user has a real seven-day value. The Verify job compares it with what the ad network was told.',
     tab: '7 Verify',
     title: 'After day seven, compare told with earned',
     when: 'Daily, 06:00 UTC',
@@ -272,12 +299,13 @@ export const STAGES = [
   },
   {
     id: 'report',
+    lead: 'People read the result in the reports web app and in a weekly update. This stage is not simulated.',
     tab: '8 Report',
     title: 'People read the result',
     when: 'Weekly',
     text: [
       'The user acquisition team reads cohort value and return on ad spend in the reports web app. A weekly update puts each campaign that bids on an Ahab value on one card: target and actual return, cost per install, cohort value.',
-      'This stage is not simulated. The Results section of this page stands in for it.',
+      'This stage is not simulated. The walkthrough shows its connections only.',
     ],
     edges: ['warehouse>reports', 'reports>ua-update', 'google>ua-update'],
   },

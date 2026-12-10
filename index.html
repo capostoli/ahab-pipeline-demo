@@ -6,239 +6,94 @@
     <title>Ahab pipeline demo</title>
     <meta
       name="description"
-      content="A browser demo of the Ahab pipeline. It predicts the seven-day value of a new app user from the first four hours and tells the ad network. Synthetic data only."
+      content="An animated walkthrough of the Ahab pipeline. It predicts the seven-day value of a new app user from the first four hours and tells the ad network. Synthetic data only."
     />
     <meta name="color-scheme" content="light dark" />
+    <!-- The icon is inline, so the browser asks no server for one. -->
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2310283a'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23e0662b'/%3E%3C/svg%3E"
+    />
     <link rel="stylesheet" href="web/styles.css" />
   </head>
   <body>
-    <header class="masthead">
-      <div class="wrap">
-        <p class="eyebrow">Pipeline demo · synthetic data only</p>
+    <div class="app">
+      <header class="masthead">
         <h1>Ahab</h1>
-        <p class="lede">
-          Ahab reads the first four hours of a new app user, predicts what that user will earn in seven days, and tells
-          the ad network about five hours after the install. A bidder that learns from value can then learn in hours.
-        </p>
+        <div class="masthead-text">
+          <h2 id="system-title">The system, one stage at a time</h2>
+          <p class="lede">
+            Ahab reads the first four hours of a new app user, predicts what that user will earn in seven days, and tells
+            the ad network about five hours after the install.
+          </p>
+        </div>
         <p class="notice">
-          <strong>No real data.</strong> Every user, event and dollar on this page is invented in your browser from a
-          random seed. The page collects nothing and makes no request to another site.
-        </p>
-      </div>
-    </header>
-
-    <main>
-      <section class="wrap" id="why" aria-labelledby="why-title">
-        <h2 id="why-title">Why predict</h2>
-        <div class="prose">
-          <p>
-            An app campaign with a return target bids on the value of each install. It can only learn from the values it
-            is told, and it learns from what arrives while it is still spending. The real seven-day value of a user
-            exists eight days after the install. By then the campaign has spent another week without it.
-          </p>
-          <p>
-            Ahab sends a predicted seven-day value on the first day. The cost is that the value is a model output and
-            not a measurement, so its error goes directly into the bidder. Most of the pipeline exists to keep that error
-            small and visible.
-          </p>
-        </div>
-
-        <figure class="timeline" aria-labelledby="timeline-title">
-          <figcaption id="timeline-title">When the ad network can hear about one user, in days after the install</figcaption>
-          <div class="timeline-grid">
-            <div class="timeline-label">Send the real value</div>
-            <div class="timeline-track">
-              <span class="timeline-wait" style="left: 0; width: 100%"></span>
-              <span class="timeline-send" style="left: 100%"></span>
-              <span class="timeline-note is-before">day 8: the value is complete</span>
-            </div>
-            <div class="timeline-label">Send a prediction</div>
-            <div class="timeline-track">
-              <span class="timeline-wait" style="left: 0; width: 2.6%"></span>
-              <span class="timeline-window" style="left: 2.6%; width: 9.9%"></span>
-              <span class="timeline-note" style="left: 14%">hour 5 to hour 24: scored and sent</span>
-            </div>
-            <div class="timeline-label" aria-hidden="true"></div>
-            <div class="timeline-axis" aria-hidden="true">
-              <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span
-              ><span>8</span>
-            </div>
-          </div>
-        </figure>
-      </section>
-
-      <section class="wrap" id="system" aria-labelledby="system-title">
-        <h2 id="system-title">The system, one stage at a time</h2>
-        <p class="section-intro">
-          Thirteen projects take part. The map shows how they connect. Select a stage to see which projects talk in that
-          stage and what they said in this run. Select a project to read what it does.
-        </p>
-
-        <form class="runbar" id="run-form">
-          <div class="field">
-            <label for="seed">Seed</label>
-            <input id="seed" name="seed" type="number" inputmode="numeric" min="0" max="999999" step="1" value="1841" />
-          </div>
-          <div class="field">
-            <label for="users-per-day">Installs a day</label>
-            <select id="users-per-day" name="usersPerDay">
-              <option value="60">60</option>
-              <option value="120" selected>120</option>
-              <option value="200">200</option>
-            </select>
-          </div>
-          <button type="submit" class="button primary" id="run-button">Run the pipeline</button>
-          <div class="presets" role="group" aria-label="Example runs">
-            <button type="button" class="button" data-seed="1841">A normal night</button>
-            <button type="button" class="button" data-seed="13">A night when the gate holds the model</button>
-            <button type="button" class="button" data-seed="random">Random seed</button>
-          </div>
-        </form>
-        <p class="run-status" id="run-status" role="status" aria-live="polite">The simulation is starting.</p>
-
-        <div class="tabs" id="stage-tabs" role="tablist" aria-label="Stages of one run"></div>
-
-        <figure class="map-figure">
-          <div class="map-scroll" tabindex="0" aria-label="System map. Scroll sideways on a small screen.">
-            <svg id="system-map" role="group" aria-label="System map of the projects"></svg>
-          </div>
-          <figcaption class="map-legend">
-            <span><i class="key key-active"></i>talks in the selected stage</span>
-            <span><i class="key key-flow"></i>connection</span>
-            <span><i class="key key-planned"></i>built or historical, not part of a run</span>
-          </figcaption>
-        </figure>
-
-        <div class="panel-grid">
-          <article class="panel" id="stage-panel" role="tabpanel" aria-live="polite"></article>
-          <article class="panel" id="node-panel" aria-live="polite"></article>
-        </div>
-      </section>
-
-      <section class="wrap" id="results" aria-labelledby="results-title">
-        <h2 id="results-title">Results after day seven</h2>
-        <p class="section-intro">
-          Eight days after the live runs, every scored user has a real seven-day value. This is the comparison that the
-          verification job makes. The live cohort of one day is small, so the numbers move from seed to seed.
-        </p>
-        <div id="results-body"></div>
-      </section>
-
-      <section class="wrap" id="rules" aria-labelledby="rules-title">
-        <h2 id="rules-title">Eight rules that kept it honest</h2>
-        <p class="section-intro">
-          Almost none of these rules came from taste. Each one answers a defect that was measured. The line under each
-          rule shows the rule at work in the run above.
-        </p>
-        <ol class="rules" id="rules-list">
-          <li class="rule">
-            <h3>Cut every feature at the four-hour wall</h3>
-            <p>
-              No feature reads an event at or after hour four, and no label column is an input. One leaked feature gives
-              a model that tests very well and fails live, and the cause is hard to find later.
-            </p>
-            <p class="evidence" data-evidence="wall"></p>
-          </li>
-          <li class="rule">
-            <h3>Split users by install date, not at random</h3>
-            <p>
-              Users who install in the same week share an app version, a campaign mix and a season. A random split lets
-              the model see next week through this week's neighbours, and the score comes back too good.
-            </p>
-            <p class="evidence" data-evidence="split"></p>
-          </li>
-          <li class="rule">
-            <h3>Keep two pointers: latest and promoted</h3>
-            <p>
-              Training writes the latest pointer. Only the test job writes the promoted pointer, after the gate. Scoring
-              reads the promoted pointer and stops when it is absent. It never falls back to the latest model.
-            </p>
-            <p class="evidence" data-evidence="pointers"></p>
-          </li>
-          <li class="rule">
-            <h3>Put a gate before every promotion</h3>
-            <p>
-              The test block is scored one time. Over, Missed and told / earned must each be inside a limit, and a
-              missing number fails. A model that misses the gate is kept for study and is never used.
-            </p>
-            <p class="evidence" data-evidence="gate"></p>
-          </li>
-          <li class="rule">
-            <h3>Drop a low prediction. Do not raise it to the floor</h3>
-            <p>
-              A bidder that is told that every install converts learns exactly that. A prediction under the send floor
-              is dropped, and the user is not consumed: a later run can offer the same user again.
-            </p>
-            <p class="evidence" data-evidence="floor"></p>
-          </li>
-          <li class="rule">
-            <h3>One user, one send</h3>
-            <p>
-              The ad network adds every conversion it receives. Two protections stop a second send. The ledger
-              reservation works immediately. The upload ping arrives in the warehouse hours later and then stays.
-            </p>
-            <p class="evidence" data-evidence="once"></p>
-          </li>
-          <li class="rule">
-            <h3>Stamp each event with the install hour</h3>
-            <p>
-              The install hour does not move between runs, so a second run computes the same event and sends nothing.
-              It is also recent: the ad network refuses a timestamp that is more than 72 hours old.
-            </p>
-            <p class="evidence" data-evidence="stamp"></p>
-          </li>
-          <li class="rule">
-            <h3>Price in mean dollars, not log dollars</h3>
-            <p>
-              A model fitted on the logarithm of dollars predicts the typical user. Revenue is skewed, so the typical
-              user earns much less than the average, and the price comes out low. The price head is fitted on dollars.
-            </p>
-            <p class="evidence" data-evidence="dollars"></p>
-          </li>
-        </ol>
-      </section>
-
-      <section class="wrap" id="projects" aria-labelledby="projects-title">
-        <h2 id="projects-title">The projects</h2>
-        <p class="section-intro">
-          What each project did in production, and the folder that stands in for it in this repository. The demo keeps
-          the design. It shares no production code and no production data.
-        </p>
-        <div class="table-scroll" tabindex="0" aria-label="Table of projects. Scroll sideways on a small screen.">
-          <table class="data" id="projects-table">
-            <thead>
-              <tr>
-                <th scope="col">Project</th>
-                <th scope="col">In production</th>
-                <th scope="col">What it does for Ahab</th>
-                <th scope="col">In this demo</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-        <h3 class="minor-title">What the demo makes simpler</h3>
-        <ul class="plain-list">
-          <li>The models are small linear models. Production used gradient-boosted trees.</li>
-          <li>One product. Production had a model, a set of tables and an event for each product.</li>
-          <li>Thirteen features from four event sources. Production had about forty features from thirteen sources.</li>
-          <li>Minutes of history in memory. Production scanned tens of terabytes, so each extraction had hard date bounds.</li>
-          <li>The gate limits and the floors are demo values, tuned for the synthetic data.</li>
-        </ul>
-      </section>
-    </main>
-
-    <footer class="footer">
-      <div class="wrap">
-        <p>
-          Synthetic data only. No cookies, no analytics, no third-party requests.
+          <strong>Synthetic data only.</strong> Every user, event and dollar is invented in your browser from a seed. The
+          page collects nothing and makes no request to another site.
           <a href="https://github.com/capostoli/ahab-pipeline-demo">Source on GitHub</a>
         </p>
-      </div>
-    </footer>
+      </header>
 
-    <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
-    <noscript><p class="wrap">This page runs a simulation in JavaScript. Turn JavaScript on to see it.</p></noscript>
+      <main class="stage" id="walkthrough" aria-labelledby="system-title" data-state="loading">
+        <figure class="map-figure">
+          <div class="map-scroll" id="map-scroll" tabindex="0" aria-label="System map. On a small screen it moves with the walkthrough.">
+            <svg id="system-map" role="group" aria-label="System map of the thirteen projects"></svg>
+          </div>
+        </figure>
+
+        <section class="caption" aria-label="What happens in this beat">
+          <p class="caption-head">
+            <span class="scene-title" id="scene-title"></span>
+            <span class="scene-when" id="scene-when"></span>
+            <span class="beat-count" id="beat-count"></span>
+          </p>
+          <div class="caption-body" id="caption-body" aria-live="polite">
+            <p class="caption-route" id="caption-route"></p>
+            <p class="caption-text" id="caption-text"></p>
+            <ul class="caption-facts" id="caption-facts"></ul>
+          </div>
+        </section>
+
+        <div class="transport">
+          <div class="controls" role="group" aria-label="Walkthrough controls">
+            <button type="button" class="icon-button" id="btn-restart" aria-label="Restart the walkthrough" title="Restart">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5" /><path d="M5.6 14.5a7 7 0 1 0 1.2-7.3L5 10" /></svg>
+            </button>
+            <button type="button" class="icon-button" id="btn-prev" aria-label="Previous beat" title="Previous beat (left arrow)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14" /><path class="solid" d="M19 5.5v13L9.5 12z" /></svg>
+            </button>
+            <button type="button" class="play-button" id="btn-play" aria-label="Play the walkthrough" title="Play or pause (space)">
+              <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M7 4.5v15L19.5 12z" /></svg>
+              <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z" /></svg>
+              <span id="play-label">Play</span>
+            </button>
+            <button type="button" class="icon-button" id="btn-next" aria-label="Next beat" title="Next beat (right arrow)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5v14" /><path class="solid" d="M5 5.5v13L14.5 12z" /></svg>
+            </button>
+          </div>
+          <nav class="scenes" id="scenes" aria-label="Scenes of the walkthrough"></nav>
+        </div>
+
+        <aside class="side" aria-label="Run and breakdown">
+          <form class="runbar" id="run-form">
+            <div class="segmented" role="group" aria-label="Example runs">
+              <button type="button" data-seed="1841" aria-pressed="true">A normal night</button>
+              <button type="button" data-seed="13" aria-pressed="false" title="A night when the gate holds the model">The gate holds the model</button>
+            </div>
+            <div class="seed-row">
+              <label for="seed">Seed</label>
+              <input id="seed" name="seed" type="number" inputmode="numeric" min="0" max="999999" step="1" value="1841" />
+              <button type="submit" class="button" id="run-button">Run</button>
+            </div>
+            <p class="run-status" id="run-status" role="status">The simulation is starting.</p>
+          </form>
+          <article class="breakdown" id="breakdown" aria-live="polite"></article>
+          <p class="keys">Space: play or pause. Left and right arrow keys: one beat back or forward. Select a system to pause and read about it.</p>
+        </aside>
+      </main>
+    </div>
+
+    <noscript><p class="noscript">This page runs a simulation in JavaScript. Turn JavaScript on to see it.</p></noscript>
     <script type="module" src="web/app.js"></script>
   </body>
 </html>

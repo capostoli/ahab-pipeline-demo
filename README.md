@@ -2,7 +2,7 @@
 
 Ahab is a machine learning pipeline for mobile app campaigns. It reads the first four hours of a new app user, predicts what that user will earn in seven days, and tells the ad network about five hours after the install. A campaign that bids on value can then learn in hours.
 
-This repository is a public demo of that pipeline. It shows how the pipeline worked and how its projects talked to each other. It runs in a browser on synthetic data.
+This repository is a public demo of that pipeline. The page is an animated walkthrough of the system map. It shows how the pipeline worked and how its projects talked to each other. It runs in a browser on synthetic data.
 
 **Live page:** https://capostoli.github.io/ahab-pipeline-demo/
 
@@ -10,11 +10,16 @@ This repository is a public demo of that pipeline. It shows how the pipeline wor
 
 ## What the page shows
 
-1. **Why predict.** A bidder learns from what arrives while it is still spending. The real seven-day value of a user exists eight days after the install. A prediction exists on the first day.
-2. **The system, one stage at a time.** A map of the thirteen projects. Select a stage to see which projects talk in that stage and what they said in the current run. Select a project to read what it does.
-3. **Results after day seven.** What the ad network was told, compared with what the users earned.
-4. **Eight rules that kept it honest.** Each rule answers a defect that was measured. Each rule shows evidence from the current run.
-5. **The projects.** What each project did in production, and the folder that stands in for it here.
+The page is one screen: **the system, one stage at a time**. A map of the thirteen projects is the stage, and a walkthrough plays on it.
+
+- **Scenes.** The walkthrough has nine scenes: an overview of the whole loop, then the eight stages of one run (collect, build, train, test, score and send, heal, verify, report).
+- **Beats.** Each scene plays the messages of that stage in the order of the run. In one beat, a token moves along the connection from the sender to the receiver, the two systems light up, and the job inside the job host lights up. A caption says what was sent, with the numbers of the current run.
+- **Breakdown of each system.** While a system acts in a beat, a panel beside the map shows what it is, its technology in production, what it takes in, what it gives out, and the folder that stands in for it here. Each of the thirteen systems gets its breakdown one time or more. Select a system on the map to pause and read its breakdown.
+- **Two example runs.** A normal night (seed 1841), and a night when the gate holds the model (seed 13). In the held run the test scene shows the gate, live scoring skips, and the heal still sends. You can also type a seed.
+- **Controls.** Play and pause, previous and next beat, a jump to each scene, restart, and a progress bar on each scene. Keyboard: space plays or pauses, the left and right arrow keys go one beat back or forward.
+- **Less motion.** If your system asks for reduced motion, the walkthrough does not start by itself and no token moves. Each beat is a static highlight, and you step with the controls.
+
+To play faster, add `?speed=2` to the address (from 0.25 to 16).
 
 ## How the projects connect
 
@@ -99,7 +104,7 @@ Each folder in `src/` stands in for one real project.
 | `src/forwarder` | The forwarding function | Forwards a request to the ad network and returns the reply unchanged |
 | `src/ad-network` | The ad network | Accepts or refuses conversions and counts duplicates |
 | `src/pipeline.js` | (none) | Wires the stand-ins together and runs one story |
-| `web/` | (none) | The page: the system map, the stage panels, the charts |
+| `web/` | (none) | The page: the system map (`system-map.js`), the script of scenes and beats (`walkthrough.js`), and the player (`app.js`) |
 | `tests/` | (none) | Tests for each rule above |
 
 ## What the demo makes simpler
@@ -114,10 +119,11 @@ Each folder in `src/` stands in for one real project.
 
 ## Tests
 
-`npm test` runs 54 tests. They cover the stores, the feature wall, the event order, the models, the operating point, the gate, every gate of the uploader, the two failure cases of the forwarder, and the whole pipeline.
+`npm test` runs 69 tests. They cover the stores, the feature wall, the event order, the models, the operating point, the gate, every gate of the uploader, the two failure cases of the forwarder, the whole pipeline, and the script of the walkthrough.
 
 Some tests to read first:
 
 - `tests/features.test.js`: a feature reads the last second before the wall and nothing at the wall.
 - `tests/uploader.test.js`: a second run in the same hour sends nobody. A timeout leaves the users reserved.
 - `tests/pipeline.test.js`: a model that the gate holds is never used.
+- `tests/walkthrough.test.js`: every message of a run is one beat, and each of the thirteen systems gets its breakdown.
